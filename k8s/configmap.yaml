@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: 
+  name: opstask-config
+  namespace: opstask
+data:
+  DB_HOST: opstask-db
+  DB_NAME: opstask
+  DB_USER: opstask

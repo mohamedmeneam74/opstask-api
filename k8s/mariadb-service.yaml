@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Service
+metadata: 
+  name: opstask-db-headless
+  namespace: opstask
+  labels:
+    app: opstask-db
+spec:
+  clusterIP: None
+  selector:
+    app: opstask-db
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+---
+apiVersion: v1
+kind: Service
+metadata: 
+  name: opstask-db
+  namespace: opstask
+  labels:
+    app: opstask
+spec:
+  type: ClusterIP
+  selector:
+    app: opstask-db
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+
