@@ -18,8 +18,6 @@ pipeline {
                 sh 'docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .'
             }
         }
-    }
-}
 stage('Scan Image') {
     steps {
         sh '''
@@ -86,5 +84,7 @@ stage('Update Kubernetes Manifest') {
                   HEAD:main
             '''
         }
+    }
+}
     }
 }
