@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: opstask
+  namespace: argocd
+spec:
+  project: default
+  source: 
+    repoURL: https://github.com/mohamedmeneam74/opstask-api.git
+    targetRevision: main
+    path: k8s
+    directory:
+      exclude: '{secret.example.yaml}'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: opstask
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
