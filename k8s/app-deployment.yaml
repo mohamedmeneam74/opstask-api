@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: opstask-api
-          image: medomeneam/opstask-api:build-4
+          image: medomeneam/opstask-api:build-5
           imagePullPolicy: IfNotPresent
           ports: 
             - name: http
