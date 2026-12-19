@@ -8,18 +8,49 @@ pipeline {
 
     stages {
         stage('Checkout') {
-            steps {
+            when {
+    expression { env.SKIP_BUILD != 'true' }
+}
+		steps {
                 checkout scm
             }
         }
+stage('Check Commit') {
+    steps {
+        script {
+            def author = sh(
+                script: "git log -1 --pretty=%an",
+                returnStdout: true
+            ).trim()
 
+            def message = sh(
+                script: "git log -1 --pretty=%B",
+                returnStdout: true
+            ).trim()
+
+            env.SKIP_BUILD =
+                (author == 'Jenkins CI' || message.contains('[skip ci]'))
+                ? 'true'
+                : 'false'
+
+            echo "Commit author: ${author}"
+            echo "Skip build: ${env.SKIP_BUILD}"
+        }
+    }
+}
         stage('Build Image') {
+when {
+    expression { env.SKIP_BUILD != 'true' }
+}
             steps {
                 sh 'docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .'
             }
         }
 stage('Scan Image') {
-    steps {
+	when {
+    	expression { env.SKIP_BUILD != 'true' }
+}   
+ steps {
         sh '''
             trivy image \
               --no-progress \
@@ -35,7 +66,10 @@ stage('Scan Image') {
 }
 
 stage('Push Image') {
-    steps {
+when {
+    expression { env.SKIP_BUILD != 'true' }
+}    
+steps {
         withCredentials([
             usernamePassword(
                 credentialsId: 'dockerhub-credentials',
@@ -55,7 +89,10 @@ stage('Push Image') {
     }
 }
 stage('Update Kubernetes Manifest') {
-    steps {
+when {
+    expression { env.SKIP_BUILD != 'true' }
+}   
+ steps {
         withCredentials([
             usernamePassword(
                 credentialsId: 'github-credentials',
