@@ -1,0 +1,56 @@
+---
+- name: Install k3s on OpsTask EC2
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: true
+
+  vars:
+    k3s_version: "v1.31.14+k3s1"
+
+  tasks:
+    - name: Install required packages
+      ansible.builtin.dnf:
+        name:
+          - curl
+          - tar
+          - git
+        state: present
+
+    - name: Check if k3s is already installed
+      ansible.builtin.stat:
+        path: /usr/local/bin/k3s
+      register: k3s_binary
+
+    - name: Download k3s installer
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /tmp/k3s-install.sh
+        mode: "0755"
+      when: not k3s_binary.stat.exists
+
+    - name: Install k3s server
+      ansible.builtin.command:
+        cmd: /tmp/k3s-install.sh server --disable traefik --disable servicelb
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
+      when: not k3s_binary.stat.exists
+
+    - name: Ensure k3s service is enabled and running
+      ansible.builtin.service:
+        name: k3s
+        enabled: true
+        state: started
+
+    - name: Wait for Kubernetes node to become Ready
+      ansible.builtin.command:
+        cmd: k3s kubectl get nodes --no-headers
+      register: k3s_nodes
+      until: "' Ready ' in k3s_nodes.stdout"
+      retries: 30
+      delay: 10
+      changed_when: false
+
+    - name: Show Kubernetes nodes
+      ansible.builtin.debug:
+        var: k3s_nodes.stdout_lines

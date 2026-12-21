@@ -40,9 +40,9 @@ variable "public_subnet_cidrs" {
 }
 
 variable "app_port" {
-  description = "Port used by the OpsTask application"
+  description = "NodePort exposed by the OpsTask Kubernetes Service"
   type        = number
-  default     = 5000
+  default     = 30050
 }
 variable "instance_type" {
   description = "EC2 instance type for the OpsTask application"

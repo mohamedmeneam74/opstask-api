@@ -207,6 +207,32 @@ data "aws_ami" "amazon_linux_2023" {
     values = ["ebs"]
   }
 }
+data "aws_caller_identity" "current" {}
+
+data "aws_partition" "current" {}
+
+resource "aws_iam_role_policy" "ec2_ssm_parameters" {
+  name = "${local.name_prefix}-ssm-parameters-read"
+  role = aws_iam_role.ec2.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ReadOpsTaskParameters"
+        Effect = "Allow"
+        Action = [
+          "ssm:GetParameter",
+          "ssm:GetParameters"
+        ]
+
+        Resource = [
+          "arn:${data.aws_partition.current.partition}:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/opstask/*"
+        ]
+      }
+    ]
+  })
+}
 
 resource "aws_instance" "app" {
   ami                         = data.aws_ami.amazon_linux_2023.id
@@ -216,7 +242,8 @@ resource "aws_instance" "app" {
   iam_instance_profile        = aws_iam_instance_profile.ec2.name
   associate_public_ip_address = false
   disable_api_termination     = true
-
+  user_data                   = file("${path.module}/user_data.sh")
+  user_data_replace_on_change = true
   metadata_options {
     http_endpoint               = "enabled"
     http_tokens                 = "required"
