@@ -1,0 +1,20 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: opstask-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+    app: opstask
+spec:
+  groups:
+    - name: opstask.rules
+      rules:
+        - alert: OpsTaskDeploymentUnavailable
+          expr: max(kube_deployment_status_replicas_available{namespace="opstask",deployment="opstask-api"}) < 2
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: OpsTask deployment has fewer than 2 available replicas
+            description: OpsTask API available replicas dropped below 2 for more than 1 minute.
