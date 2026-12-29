@@ -12,7 +12,6 @@
     - name: Install required packages
       ansible.builtin.dnf:
         name:
-          - curl
           - tar
           - git
         state: present
