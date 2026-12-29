@@ -2,7 +2,7 @@
 set -euxo pipefail
 
 dnf update -y
-dnf install -y git python3 curl tar xfsprogs ansible-core
+dnf install -y git python3 tar xfsprogs ansible-core
 
 systemctl enable --now amazon-ssm-agent || true
 
