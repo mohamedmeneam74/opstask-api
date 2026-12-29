@@ -1,7 +1,7 @@
 variable "aws_region" {
   description = "AWS region where OpsTask infrastructure will be created"
   type        = string
-  default     = "eu-central-1"
+  default     = "eu-north-1"
 }
 
 variable "project_name" {
@@ -30,7 +30,7 @@ variable "private_subnet_cidrs" {
 variable "availability_zones" {
   description = "Availability Zones used by the network"
   type        = list(string)
-  default     = ["eu-central-1a", "eu-central-1b"]
+  default     = ["eu-north-1a", "eu-north-1b"]
 }
 
 variable "public_subnet_cidrs" {

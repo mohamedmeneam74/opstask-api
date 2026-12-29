@@ -10,7 +10,7 @@
     repo_branch: main
     repo_dir: /opt/opstask/repo
     db_data_dir: /var/lib/opstask-db
-    aws_region: eu-central-1
+    aws_region: eu-north-1
 
   tasks:
     - name: Clone or update OpsTask repository
