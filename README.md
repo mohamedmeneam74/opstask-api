@@ -40,7 +40,7 @@ flowchart LR
 - Docker Compose for local development with healthchecks and a named volume
 - Kubernetes Deployment for the stateless API with readiness and liveness probes
 - MariaDB as a StatefulSet with a PersistentVolumeClaim and headless Service
-- Jenkins Pipeline that builds, scans, pushes, and updates the Kubernetes manifest in Git
+- Jenkins Pipeline triggered by a signed GitHub webhook that runs unit tests, builds, scans, pushes, and updates the Kubernetes manifest in Git
 - Build-loop prevention so Jenkins manifest commits do not trigger endless builds
 - Argo CD GitOps with automated sync, prune, and self-heal
 - Prometheus, Grafana, and Alertmanager installed with Helm using kube-prometheus-stack
@@ -81,10 +81,19 @@ flowchart LR
 │   └── user_data.sh
 ├── docs/
 │   └── opstask-architecture.png
+├── tests/
+│   ├── conftest.py
+│   └── test_app.py
+├── docs/
+│   ├── opstask-architecture.png
+│   ├── cloudwatch-dashboard.png
+│   ├── ec2-running.png
+│   └── alb.png
 ├── compose.yaml
 ├── Dockerfile
 ├── Jenkinsfile
 ├── requirements.txt
+├── requirements-dev.txt
 ├── .env.example
 └── README.md
 ```
@@ -158,14 +167,15 @@ curl http://<node-ip>:30050/tasks
 
 ## CI with Jenkins
 
-The Jenkins Pipeline:
+The Jenkins Pipeline is triggered by a signed GitHub webhook on push. It:
 
 1. Checks out the repository.
-2. Builds `medomeneam/opstask-api:build-<BUILD_NUMBER>`.
-3. Scans the image with Trivy.
-4. Pushes the image to Docker Hub.
-5. Updates the image tag in `k8s/app-deployment.yaml`.
-6. Commits and pushes the manifest change back to GitHub.
+2. Runs the pytest unit tests in `tests/` with a mocked database connection. A test failure stops the Pipeline before any image is built.
+3. Builds `medomeneam/opstask-api:build-<BUILD_NUMBER>`.
+4. Scans the image with Trivy as a blocking gate: fixable HIGH or CRITICAL vulnerabilities stop the Pipeline before push.
+5. Pushes the image to Docker Hub.
+6. Updates the image tag in `k8s/app-deployment.yaml`.
+7. Commits and pushes the manifest change back to GitHub.
 
 Jenkins credentials are referenced by ID only:
 
@@ -273,6 +283,8 @@ terraform validate
 - Prometheus targets were verified as up.
 - A Grafana dashboard was created for available replicas, Pod restarts, CPU usage, and memory usage.
 - The custom alert was observed firing in Prometheus, active in Alertmanager, and resolved after replicas returned to two.
+- Five pytest unit tests pass locally and in the Jenkins Test stage.
+- A signed GitHub webhook triggers the Pipeline on push, and the guard stage skips the manifest-update commit so builds do not loop.
 - The Terraform plan was reviewed before apply (31 resources to add, none to change or destroy).
 - The ALB `/health` endpoint returned database and status ok, a task was created through the ALB, and the task persisted after the MariaDB Pod was deleted and recreated on the separate EBS volume.
 - A replacement EC2 instance deployed the application automatically from User Data and Ansible, and the CloudWatch dashboard showed one healthy target, zero unhealthy targets, and target response time.
@@ -293,7 +305,6 @@ For production, use a dedicated secrets manager such as HashiCorp Vault or a clo
 - Storage uses local-path volumes, which are node-local.
 - The API is exposed through NodePort instead of Ingress with TLS.
 - The Flask application does not expose a `/metrics` endpoint yet, so monitoring currently covers Kubernetes and infrastructure metrics.
-- Trivy scanning is report-only in the current Pipeline.
 - Alertmanager has no external receiver configured yet, such as email, Slack, or PagerDuty.
 - The AWS design uses one EC2 instance and one NAT Gateway, so it is not highly available.
 - The AWS design is HTTP only until a domain and ACM certificate are added for HTTPS.
@@ -301,7 +312,6 @@ For production, use a dedicated secrets manager such as HashiCorp Vault or a clo
 ## Future improvements
 
 - Add application metrics and RED dashboards for request rate, errors, and duration.
-- Make security scanning a blocking quality gate.
 - Add Ingress, TLS, and a real domain.
 - Add backup and restore procedures for MariaDB.
 - Add NetworkPolicies and stricter RBAC.
