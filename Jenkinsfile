@@ -38,14 +38,6 @@ stage('Check Commit') {
         }
     }
 }
-        stage('Build Image') {
-when {
-    expression { env.SKIP_BUILD != 'true' }
-}
-            steps {
-                sh 'docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .'
-            }
-        }
 stage('Test') {
     when {
         expression { env.SKIP_BUILD != 'true' }
@@ -58,6 +50,15 @@ stage('Test') {
         '''
     }
 }
+stage('Build Image') {
+when {
+    expression { env.SKIP_BUILD != 'true' }
+}
+            steps {
+                sh 'docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .'
+            }
+        }
+
 stage('Scan Image') {
 	when {
     	expression { env.SKIP_BUILD != 'true' }
