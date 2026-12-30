@@ -44,3 +44,7 @@ chown ec2-user:ec2-user /var/lib/opstask-db
 chmod 750 /var/lib/opstask-db
 
 echo "OpsTask EC2 bootstrap completed"
+git clone https://github.com/mohamedmeneam74/opstask-api.git /tmp/opstask-api
+cd /tmp/opstask-api
+ansible-playbook ansible/install-k3s.yaml
+ansible-playbook ansible/deploy-opstask.yaml
