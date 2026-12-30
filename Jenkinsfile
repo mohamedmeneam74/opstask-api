@@ -46,6 +46,18 @@ when {
                 sh 'docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .'
             }
         }
+stage('Test') {
+    when {
+        expression { env.SKIP_BUILD != 'true' }
+    }
+    steps {
+        sh '''
+            python3 -m venv .venv-ci
+            .venv-ci/bin/pip install -r requirements.txt -r requirements-dev.txt
+            .venv-ci/bin/python -m pytest -q
+        '''
+    }
+}
 stage('Scan Image') {
 	when {
     	expression { env.SKIP_BUILD != 'true' }
@@ -56,7 +68,7 @@ stage('Scan Image') {
               --no-progress \
               --severity HIGH,CRITICAL \
               --ignore-unfixed \
-              --exit-code 0 \
+              --exit-code 1 \
               --timeout 15m \
               --skip-version-check \
               --scanners vuln \

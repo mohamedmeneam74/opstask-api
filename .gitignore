@@ -16,3 +16,4 @@ terraform/*_override.tf
 terraform/*_override.tf.json
 
 *.tfplan
+.venv/
